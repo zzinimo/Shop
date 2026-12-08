@@ -1,5 +1,5 @@
+const { pool } = require("../db/pool");
 const jwt = require("jsonwebtoken");
-const User = require("../models/users");
 const secretKey = process.env.JWT_SECRET;
 
 if (!secretKey) {
@@ -36,13 +36,20 @@ module.exports.checkToken = async (req, res, next) => {
 module.exports.getUserFromDb = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const user = await User.findById(userId);
+    const user = await pool.query(
+      `
+      SELECT id, user_name, email, role
+      FROM users
+      WHERE id = $1
+      `,
+      [userId],
+    );
 
-    if (!user) {
+    if (user.rows.length === 0) {
       return res.status(401).json({ error: "User not found in database" });
     }
 
-    req.currentUser = user;
+    req.currentUser = user.rows[0];
 
     return next();
   } catch (err) {
