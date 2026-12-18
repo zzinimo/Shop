@@ -1,3 +1,4 @@
+const { pool } = require("../db/pool");
 const mongoose = require("mongoose");
 const Order = require("../models/orders");
 const ClothingItem = require("../models/clothingItems");
@@ -29,44 +30,51 @@ const badRequest = (message) => {
 const parsePrice = (value) =>
   Number(String(value).replace("$", "").replaceAll(",", ""));
 
-// Never trust a price sent by the browser: anyone can edit the request in
-// DevTools. Look every product up in the database and charge that price.
 const priceItemsFromDb = async (items) => {
-  const productIds = [...new Set(items.map((item) => String(item.productId)))];
+  const productIds = [...new Set(items.map((item) => Number(item.productId)))];
 
-  if (!productIds.every((id) => mongoose.isValidObjectId(id))) {
+  if (!productIds.every((id) => Number.isInteger(id) && id > 0)) {
     throw badRequest("Invalid product id");
   }
 
-  const products = await ClothingItem.find({ _id: { $in: productIds } });
-  const priceById = new Map(
-    products.map((product) => [
-      product._id.toString(),
-      parsePrice(product.price),
-    ]),
+  const products = await pool.query(
+    `
+    SELECT id, price, src, description
+    FROM clothing_items
+    WHERE id = ANY($1)
+    `,
+    [productIds],
   );
 
-  return items.map((item) => {
-    const price = priceById.get(String(item.productId));
+  const priceById = new Map(products.rows.map((row) => [row.id, row])); //array
 
-    if (price === undefined) {
+  return items.map((item) => {
+    const product = priceById.get(Number(item.productId));
+
+    if (product === undefined) {
       throw badRequest(`Product ${item.productId} not found`);
     }
 
-    if (!Number.isFinite(price) || price <= 0) {
+    if (!Number.isFinite(product.price) || product.price <= 0) {
       throw badRequest(`Product ${item.productId} is not available`);
     }
 
-    return { ...item, price };
+    return {
+      productId: product.id,
+      quantity: item.quantity,
+      price: product.price,
+      src: product.src,
+      description: product.description,
+    };
   });
 };
 
 const calculateTotals = (items) => {
-  const subtotalInCents = items.reduce(
-    (sum, item) => sum + Math.round(item.price * 100) * item.quantity,
+  const subtotal = items.reduce(
+    (sum, item) => sum + item.price * item.quantity,
     0,
   );
-  const subtotal = subtotalInCents / 100;
+
   const shipping = 0;
   return { subtotal, shipping, total: subtotal + shipping };
 };
@@ -75,11 +83,61 @@ const calculateTotals = (items) => {
 const isOrderOwner = (order, user) =>
   order.userId != null && order.userId.toString() === user._id.toString();
 
+const insertOrder = async (order, items) => {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query(
+      `
+      INSERT INTO orders (subtotal, shipping, total_purchase_price, user_id, fname, lname, email, shipping_address)
+      VALUES($1, $2, $3, $4, $5, $6, $7, $8)
+      RETURNING id
+      `,
+      [
+        order.subtotal,
+        order.shipping,
+        order.total_purchase_price,
+        order.user_id,
+        order.fname,
+        order.lname,
+        order.email,
+        order.shipping_address,
+      ],
+    );
+
+    for (const item of items) {
+      const values = [
+        item.quantity,
+        item.description,
+        item.price,
+        item.productId,
+        item.src,
+        rows[0].id,
+      ];
+
+      await client.query(
+        `
+        INSERT INTO order_items(quantity, description, price, product_id, src, order_id)
+        VALUES($1, $2, $3, $4, $5, $6) RETURNING id
+        `,
+        values,
+      );
+    }
+    await client.query("COMMIT");
+    return rows[0].id;
+  } catch (e) {
+    await client.query("ROLLBACK");
+    throw e;
+  } finally {
+    client.release();
+  }
+};
 // Create
 module.exports.createOrder = async (req, res, next) => {
   if (req.user) {
     try {
       const { customer, shippingAddress } = req.body;
+      const calculatedItems = await priceItemsFromDb(req.body.items);
 
       if (!customer || !shippingAddress) {
         return res.status(400).json({
@@ -87,30 +145,25 @@ module.exports.createOrder = async (req, res, next) => {
         });
       }
 
-      const items = await priceItemsFromDb(req.body.items);
+      const totals = calculateTotals(calculatedItems);
+      const objectToInsert = {
+        user_id: req.user.id,
+        subtotal: totals.subtotal,
+        shipping: totals.shipping,
+        total_purchase_price: totals.total,
+        fname: customer.firstName,
+        lname: customer.lastName,
+        email: customer.email,
+        shipping_address: shippingAddress.address,
+      };
 
-      const newOrder = await Order.create({
-        userId: new mongoose.Types.ObjectId(req.user.id),
-        customer,
-        shippingAddress,
-        items,
-        totals: calculateTotals(items),
-        status: "pending",
-      });
+      const newOrder = await insertOrder(objectToInsert, calculatedItems);
 
       return res.status(201).json({
         message: "Order created",
         order: newOrder,
       });
     } catch (err) {
-      if (err.name === "ValidationError") {
-        return res.status(400).json({
-          message: "Invalid order data",
-          errors: err.errors,
-        });
-      }
-
-      console.error("Error creating order:", err);
       return next(err);
     }
   } else {
@@ -165,27 +218,39 @@ module.exports.createOrder = async (req, res, next) => {
   }
 };
 
-// Read
+// Read never used on frontned
 module.exports.getOrder = async (req, res, next) => {
   try {
     const { status } = req.query;
     const user = req.currentUser;
 
     if (!status) {
-      const orders = await Order.find({ userId: user._id }).sort({
-        createdAt: -1,
-      });
-      return res.status(200).json({ orders });
+      const orders = await pool.query(
+        `
+        SELECT *
+        FROM orders
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        `,
+        [user.id],
+      );
+      return res.status(200).json({ orders: orders.rows });
     }
 
     if (!allowedStatusNames.includes(status)) {
       return res.status(400).json({ message: "Invalid status query" });
     }
 
-    const filteredOrders = await Order.find({ userId: user._id, status }).sort({
-      createdAt: -1,
-    });
-    return res.status(200).json({ orders: filteredOrders });
+    const filteredOrders = await pool.query(
+      `
+      SELECT *
+      FROM orders
+      WHERE user_id = $1
+      ORDER BY created_at DESC
+      `,
+      [user.id],
+    );
+    return res.status(200).json({ orders: filteredOrders.rows });
   } catch (err) {
     next(err);
   }
