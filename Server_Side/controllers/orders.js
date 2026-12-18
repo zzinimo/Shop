@@ -184,18 +184,26 @@ module.exports.createOrder = async (req, res, next) => {
         });
       }
 
-      const items = await priceItemsFromDb(req.body.items);
+      const pricedItems = await priceItemsFromDb(req.body.items);
+      const totals = calculateTotals(pricedItems);
 
-      const newGuestOrder = await Order.create({
-        guestEmail,
-        shippingAddress,
-        items,
-        totals: calculateTotals(items),
-      });
+      // Guests have no account, so there is no user_id or name to store.
+      const guestOrderToInsert = {
+        user_id: null,
+        subtotal: totals.subtotal,
+        shipping: totals.shipping,
+        total_purchase_price: totals.total,
+        fname: null,
+        lname: null,
+        email: guestEmail,
+        shipping_address: shippingAddress.address,
+      };
 
-      const token = await jwt.sign(
+      const newGuestOrderId = await insertOrder(guestOrderToInsert, pricedItems);
+
+      const token = jwt.sign(
         {
-          orderId: newGuestOrder._id,
+          orderId: newGuestOrderId,
           email: guestEmail,
         },
         guestTokenSecretKey,
@@ -246,13 +254,14 @@ module.exports.getOrder = async (req, res, next) => {
       SELECT *
       FROM orders
       WHERE user_id = $1
+        AND status = $2
       ORDER BY created_at DESC
       `,
-      [user.id],
+      [user.id, status],
     );
     return res.status(200).json({ orders: filteredOrders.rows });
   } catch (err) {
-    next(err);
+    return next(err);
   }
 };
 
