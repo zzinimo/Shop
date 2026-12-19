@@ -1,12 +1,14 @@
-const mongoose = require("mongoose");
 const app = require("./app");
+const { pool } = require("./db/pool");
 
-const { PORT = 3000, MONGODB_URI = "mongodb://localhost:27017/ECOMMERCE" } =
-  process.env;
+const { PORT = 3000 } = process.env;
 
+// The pool connects lazily (on the first query), so run one small query at
+// startup. A wrong DATABASE_URL or a stopped Postgres then fails here, with a
+// clear message, instead of on the first customer's request.
 async function connectDB() {
-  await mongoose.connect(MONGODB_URI);
-  console.log("Successfully connected!");
+  await pool.query("SELECT 1");
+  console.log("Connected to Postgres");
 }
 
 async function startServer() {
