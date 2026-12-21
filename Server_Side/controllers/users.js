@@ -1,9 +1,6 @@
+const { pool } = require("../db/pool");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
-const checkToken = require("../middleware/auth.js");
-
-const User = require("../models/users");
-
 const secretKey = process.env.JWT_SECRET;
 
 module.exports.createUser = async (req, res, next) => {
@@ -17,23 +14,34 @@ module.exports.createUser = async (req, res, next) => {
         .json({ error: "Email, password, and username are required" });
     }
 
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
+    const existingUser = await pool.query(
+      `SELECT email
+       FROM users
+       WHERE email = $1`,
+      [email],
+    );
+
+    if (existingUser.rows.length > 0) {
       return res.status(409).json({ error: "Email already in use" });
     }
 
     const hashedPassword = await bcrypt.hash(password, saltRounds);
 
-    const userToCreate = {
-      username,
-      email,
-      password: hashedPassword,
-    };
-    const user = await User.create(userToCreate);
+    const user = await pool.query(
+      `
+      INSERT INTO users(user_name, email, password_hash)
+      VALUES($1, $2, $3)
+      RETURNING id, user_name, email
+      `,
+      [username, email, hashedPassword],
+    );
+
+    const { id, user_name, email: emailToSend } = user.rows[0];
+
     res.status(201).json({
-      id: user._id,
-      username: user.username,
-      email: user.email,
+      id: id,
+      username: user_name,
+      email: emailToSend,
     });
   } catch (err) {
     return next(err);
@@ -50,18 +58,28 @@ module.exports.login = async (req, res, next) => {
   }
 
   try {
-    const user = await User.findOne({ email: email }).select("+password");
-    if (!user) {
+    const user = await pool.query(
+      `
+      SELECT id, email, password_hash
+      FROM users
+      WHERE email = $1
+      `,
+      [email],
+    );
+
+    if (user.rows.length === 0) {
       return res.status(401).json({ message: "User not found" });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
+    const { id, password_hash: hashedPasswordFromDb } = user.rows[0];
+
+    const isMatch = await bcrypt.compare(password, hashedPasswordFromDb);
 
     if (!isMatch) {
       return res.status(401).json({ message: "Invalid email or password" });
     }
 
-    const token = jwt.sign({ id: user._id, email: user.email }, secretKey, {
+    const token = jwt.sign({ id, email }, secretKey, {
       expiresIn: "1h",
     });
 
@@ -100,13 +118,13 @@ module.exports.getCurrentUser = async (req, res, next) => {
     const currentUser = req.currentUser;
 
     if (!currentUser) {
-      res.status(401).json({ message: "Current user not found" });
+      return res.status(401).json({ message: "Current user not found" });
     }
 
-    res.status(200).json({
-      id: currentUser._id,
+    return res.status(200).json({
+      id: currentUser.id,
       email: currentUser.email,
-      username: currentUser.username,
+      username: currentUser.user_name,
     });
   } catch (err) {
     return next(err);

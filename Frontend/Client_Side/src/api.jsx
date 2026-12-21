@@ -54,6 +54,7 @@ export const getClothingItems = async () => {
 //orders
 
 //do I need getOrder function? Maybe for a different frontend page?
+//never called
 export const getOrder = async () => {
   const response = await fetch(orderUrl, {
     method: "GET",
@@ -91,6 +92,7 @@ export const createOrder = async (orderPayload) => {
   return checkResponse(response, "Error creating order");
 };
 
+//never called
 export const updateStatus = async (id, status, updatePayload) => {
   const response = await fetch(`${orderUrl}/${id}/${status}`, {
     method: "PATCH",
