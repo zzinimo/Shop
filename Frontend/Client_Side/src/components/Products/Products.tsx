@@ -17,8 +17,12 @@ export type ClothingItem = {
   description: string, 
 }
 
+// The home page shows a preview; "View all products" goes to the full list.
+const HOME_PRODUCT_LIMIT = 4;
+
 function Products() {
   const clothingItems = useClothingItems();
+  const previewItems = clothingItems.slice(0, HOME_PRODUCT_LIMIT);
   const navigate = useNavigate(); 
   //useEffect to fetch clothing items on component render
   
@@ -53,7 +57,7 @@ function Products() {
       <h2 className="products__title">Products</h2>
       <div className="products__container">
         <ul className="products">
-          {clothingItems.map((item: ClothingItem) => {
+          {previewItems.map((item: ClothingItem) => {
             // "product"
             return ( 
               <li key={item._id} className= "product" >

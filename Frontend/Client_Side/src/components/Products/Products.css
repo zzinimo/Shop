@@ -71,6 +71,9 @@
   font-size: 18px;
   font-weight: 700;
   font-family: "chelseaMarket", sans-serif;
+  /* Leave room for the add-to-cart button (150px wide, 10px from the right)
+     so long names wrap instead of running into it. */
+  padding-right: 170px;
 }
 
 .products__container_button {
@@ -93,5 +96,10 @@
 @media (max-width: 420px) {
   .products {
     grid-template-columns: repeat(auto-fit, minmax(100px, 350px));
+  }
+
+  /* The button shrinks to 100px wide on small screens */
+  .product__description {
+    padding-right: 120px;
   }
 }

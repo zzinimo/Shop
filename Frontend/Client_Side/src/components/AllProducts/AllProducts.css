@@ -20,8 +20,9 @@
   cursor: pointer;
 }
 
+/* Same position as the home page cards: bottom-right, beside the text */
 .all__products_product .add__button {
-  bottom: 60px;
+  bottom: 10px;
 }
 
 .all__products_product-photo {
@@ -36,8 +37,28 @@
   height: 500px;
 }
 
+/* Same text styles as the home page product cards (Products.css) */
+.all__products_product_price {
+  font-size: 18px;
+  font-family: "chelseaMarket", sans-serif;
+}
+
+.all__products_product_description {
+  font-size: 18px;
+  font-weight: 700;
+  font-family: "chelseaMarket", sans-serif;
+  /* Leave room for the add-to-cart button (150px wide, 10px from the right)
+     so long names wrap instead of running into it. */
+  padding-right: 170px;
+}
+
 @media (max-width: 420px) {
   .all__products {
     grid-template-columns: repeat(auto-fit, minmax(100px, 350px));
+  }
+
+  /* The button shrinks to 100px wide on small screens */
+  .all__products_product_description {
+    padding-right: 120px;
   }
 }

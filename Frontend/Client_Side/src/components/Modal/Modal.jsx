@@ -52,7 +52,7 @@ function Modal({
           />
           <div className="modal__container_text">
             <p className="modal__description">{selectedDescription ?? ""}</p>
-            <p className="modal__description">{selectedPrice ?? ""}</p>
+            <p className="modal__price">{selectedPrice ?? ""}</p>
           </div>
         </div>
       </div>

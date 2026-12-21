@@ -50,7 +50,7 @@ function AllProducts() {
                 />
                 <h6 className="all__products_product_title">Clothing</h6>
                 <p className="all__products_product_price">{item.price}</p>
-                <p className="all__products_product_descritpion">{item.description}</p>
+                <p className="all__products_product_description">{item.description}</p>
               </li>
             );
           })}

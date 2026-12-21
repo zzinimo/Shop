@@ -45,8 +45,17 @@
   padding: 10px 20px;
 }
 
+/* Same font as the home page product cards (Products.css): bold description,
+   regular-weight price. Larger and white because it sits on the dark overlay. */
 .modal__description {
   color: white;
   font-size: 24px;
   font-weight: 700;
+  font-family: "chelseaMarket", sans-serif;
+}
+
+.modal__price {
+  color: white;
+  font-size: 24px;
+  font-family: "chelseaMarket", sans-serif;
 }
