@@ -2,7 +2,7 @@ markdown
 
 # Project: [App name]
 
-MERN stack app: React frontend (/client), Express + Node API (/server), MongoDB via Mongoose.
+React frontend (/Frontend/Client_Side), Express + Node API (/Server_Side), PostgreSQL via `pg` (migrated from MongoDB/Mongoose).
 
 ## Commands
 
