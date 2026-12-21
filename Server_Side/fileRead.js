@@ -5,7 +5,7 @@ const photoPath = path.join(__dirname, "public", "images");
 
 const readFiles = async () => {
   try {
-    const files = await fs.readdir(photoPath); //array
+    const files = await fs.readdir(photoPath);
     return files;
   } catch (e) {
     console.error(e);

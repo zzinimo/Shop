@@ -12,11 +12,11 @@ const {
   loginSchema,
   validateUser,
 } = require("../validation/users");
-//base enpoint = /login/
+// All routes here are mounted at /login (see app.js)
 
-router.get("/me", checkToken, getUserFromDb, getCurrentUser); //checked
-router.post("/", validateUser(loginSchema), login); //checked
-router.post("/register", validateUser(createUserSchema), createUser); //checked
-router.post("/logout", logout); //checked
+router.get("/me", checkToken, getUserFromDb, getCurrentUser);
+router.post("/", validateUser(loginSchema), login);
+router.post("/register", validateUser(createUserSchema), createUser);
+router.post("/logout", logout);
 
 module.exports = router;

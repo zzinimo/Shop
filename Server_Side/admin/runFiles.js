@@ -9,9 +9,9 @@ const addToDB = async () => {
     await mongoose.connect(
       process.env.MONGODB_URI || "mongodb://localhost:27017/ECOMMERCE",
     );
-    const files = await readFiles(); //array
-    const existingItemsInDb = await ClothingItems.find({}, "src"); //array of objects [{}]
-    const existingSrcs = existingItemsInDb.map((item) => item.src); //array of src from DB
+    const files = await readFiles();
+    const existingItemsInDb = await ClothingItems.find({}, "src");
+    const existingSrcs = existingItemsInDb.map((item) => item.src);
 
     //filtered out images that already are in the database
     const filteredFiles = files.filter((file) => {
@@ -33,4 +33,3 @@ const addToDB = async () => {
 
 addToDB();
 
-// runFiles.js

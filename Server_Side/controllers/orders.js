@@ -86,7 +86,7 @@ const calculateTotals = (items) => {
   return { subtotal, shipping, total: subtotal + shipping };
 };
 
-// Guest orders have no userId, so check it exists before comparing.
+// Guest orders have no user_id (NULL), so nobody counts as their owner.
 const isOrderOwner = (order, user) =>
   order.user_id != null && order.user_id === user.id;
 
@@ -236,7 +236,7 @@ module.exports.createOrder = async (req, res, next) => {
   }
 };
 
-// Read never used on frontned
+// Read
 module.exports.getOrder = async (req, res, next) => {
   try {
     const { status } = req.query;

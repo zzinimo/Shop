@@ -33,7 +33,7 @@ router.post(
   optionalAuth,
   validateOrderByAuth(guestOrderSchema, authOrderSchema),
   createOrder,
-); //checked
+);
 
 router.patch(
   "/:id/status",
@@ -42,7 +42,7 @@ router.patch(
   requireAdmin,
   validateOrder(statusUpdateSchema),
   updateStatus,
-); //checked
+);
 
 router.patch("/:id/cancel", checkToken, getUserFromDb, cancelOrder);
 router.delete("/:id", checkToken, getUserFromDb, deleteOrder);
