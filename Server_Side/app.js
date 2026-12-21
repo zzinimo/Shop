@@ -1,5 +1,3 @@
-// Load .env before requiring anything that reads process.env at load time
-// (middleware/auth.js reads JWT_SECRET as soon as it is required).
 require("dotenv").config();
 
 const express = require("express");
