@@ -1,6 +1,6 @@
 # Backend API
 
-Express/MongoDB backend for the E-Commerce Store frontend.
+Express/PostgreSQL backend for the E-Commerce Store frontend.
 
 ## Live API
 
@@ -22,7 +22,7 @@ This API handles:
 
 - Node.js
 - Express
-- MongoDB + Mongoose
+- PostgreSQL + `pg` (parameterized SQL, transactions)
 - Joi validation
 - JWT + cookie auth
 - Helmet + rate limiting + CORS
@@ -33,12 +33,16 @@ Create `Server_Side/.env` from `Server_Side/.env.example` and set:
 
 - `PORT`
 - `NODE_ENV`
-- `MONGODB_URI`
+- `DATABASE_URL` (for example `postgres://postgres:your-password@localhost:5432/ecommerce`)
 - `FRONTEND_URL`
 - `JWT_SECRET`
 - `GUEST_ORDER_SECRET`
 
 ## Local Setup
+
+1. Create a PostgreSQL database and run `db/schema.sql` against it.
+2. Set `DATABASE_URL` in `.env`.
+3. Install and start:
 
 ```bash
 cd Server_Side
@@ -81,7 +85,7 @@ npm test
 - `GET /orders/:id`
   - Returns one authenticated user's order.
 - `PATCH /orders/:id/status`
-  - Updates order status.
+  - Updates order status (admin only).
 - `PATCH /orders/:id/cancel`
   - Cancels an order.
 - `DELETE /orders/:id`
@@ -112,7 +116,9 @@ npm test
 - CORS setup required strict origin alignment between Vercel and Railway.
 - Guest vs authenticated checkout required separate validation contracts.
 - Hardcoded local values were replaced with environment variables for deployment.
-- Startup was updated so the server only listens after MongoDB connects.
+- Startup was updated so the server only listens after the PostgreSQL connection succeeds.
+- Migrated from MongoDB/Mongoose to PostgreSQL: designed a relational schema, rewrote every controller with parameterized SQL, and wrapped order creation in a transaction.
+- A production outage (`ECONNREFUSED 127.0.0.1:5432`) was traced to an empty `DATABASE_URL`: the database lived in a different Railway project than the API.
 
 ## Future Improvements
 
