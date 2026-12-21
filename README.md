@@ -79,7 +79,6 @@ Run server tests with `npm test` from `Server_Side`. Run the frontend production
 
 The backend originally used MongoDB and Mongoose. I migrated it to PostgreSQL to learn relational database design and SQL. The original MongoDB version is preserved at the [`v1-mongodb`](https://github.com/zzinimo/Shop/tree/v1-mongodb) tag.
 
-
 - Designed a relational schema (`clothing_items`, `users`, `orders`, `order_items`, `subscribers`) with foreign keys and `ON DELETE CASCADE`
 - Replaced Mongoose models with parameterized SQL queries through `pg`, so user input is never concatenated into SQL
 - Order creation runs inside a transaction, so an order and its line items are saved together or not at all
